@@ -1,122 +1,178 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from "react";
+import { PROJECT_TYPES, FEATURES, BUDGETS, TIMELINES } from "./data/blueprint";
+import { calculateEstimate } from "./utils/estimate";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const STEPS = ["Project", "Features", "Budget", "Timeline", "Summary"];
+const inr = (n) => "₹" + n.toLocaleString("en-IN");
 
+function Option({ selected, onClick, title, desc }) {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <button className={`option ${selected ? "selected" : ""}`} onClick={onClick}>
+      <strong>{title}</strong>
+      {desc && <span>{desc}</span>}
+    </button>
+  );
 }
 
-export default App
+export default function App() {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState({
+    typeId: null,
+    featureIds: [],
+    budgetId: null,
+    timelineId: null,
+  });
+
+  const set = (patch) => setAnswers((a) => ({ ...a, ...patch }));
+  const toggleFeature = (id) =>
+    set({
+      featureIds: answers.featureIds.includes(id)
+        ? answers.featureIds.filter((f) => f !== id)
+        : [...answers.featureIds, id],
+    });
+
+  const canNext = [
+    !!answers.typeId,
+    answers.featureIds.length > 0,
+    !!answers.budgetId,
+    !!answers.timelineId,
+  ][step];
+
+  const restart = () => {
+    setAnswers({ typeId: null, featureIds: [], budgetId: null, timelineId: null });
+    setStep(0);
+  };
+
+  const type = PROJECT_TYPES.find((t) => t.id === answers.typeId);
+  const features = answers.typeId
+    ? FEATURES[answers.typeId].filter((f) => answers.featureIds.includes(f.id))
+    : [];
+  const budget = BUDGETS.find((b) => b.id === answers.budgetId);
+  const timeline = TIMELINES.find((t) => t.id === answers.timelineId);
+  const estimate = step === 4 ? calculateEstimate(answers) : null;
+
+  return (
+    <div className="page">
+      <header className="header">
+        <span className="badge">PROJECT BLUEPRINT</span>
+        <h1>Plan your project in 2 minutes</h1>
+        <p>Answer a few questions and get a clear project brief and an indicative estimate.</p>
+      </header>
+
+      <ol className="stepper">
+        {STEPS.map((s, i) => (
+          <li key={s} className={i === step ? "active" : i < step ? "done" : ""}>
+            <span>{i + 1}</span> {s}
+          </li>
+        ))}
+      </ol>
+
+      <main className="card">
+        {step === 0 && (
+          <>
+            <h2>What do you want to build?</h2>
+            <div className="grid">
+              {PROJECT_TYPES.map((t) => (
+                <Option
+                  key={t.id}
+                  title={t.label}
+                  desc={t.desc}
+                  selected={answers.typeId === t.id}
+                  onClick={() => set({ typeId: t.id, featureIds: [] })}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 1 && (
+          <>
+            <h2>Which features do you need?</h2>
+            <p className="hint">Select all that apply.</p>
+            <div className="grid">
+              {FEATURES[answers.typeId].map((f) => (
+                <Option
+                  key={f.id}
+                  title={f.label}
+                  selected={answers.featureIds.includes(f.id)}
+                  onClick={() => toggleFeature(f.id)}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h2>What is your budget range?</h2>
+            <div className="grid">
+              {BUDGETS.map((b) => (
+                <Option
+                  key={b.id}
+                  title={b.label}
+                  selected={answers.budgetId === b.id}
+                  onClick={() => set({ budgetId: b.id })}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <h2>When do you need it?</h2>
+            <div className="grid">
+              {TIMELINES.map((t) => (
+                <Option
+                  key={t.id}
+                  title={t.label}
+                  selected={answers.timelineId === t.id}
+                  onClick={() => set({ timelineId: t.id })}
+                />
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <h2>Your project blueprint</h2>
+            <div className="summary">
+              <div><span>Project type</span><strong>{type.label}</strong></div>
+              <div>
+                <span>Features</span>
+                <ul>{features.map((f) => <li key={f.id}>{f.label}</li>)}</ul>
+              </div>
+              <div><span>Budget</span><strong>{budget.label}</strong></div>
+              <div><span>Timeline</span><strong>{timeline.label}</strong></div>
+            </div>
+            <div className="estimate">
+              <p>Indicative estimate</p>
+              <h3>{inr(estimate.min)} to {inr(estimate.max)}</h3>
+              <p>About {estimate.weeks} weeks of work</p>
+              <small className={estimate.budgetFit ? "fit" : "nofit"}>
+                {estimate.budgetFit
+                  ? "This looks like it fits your budget."
+                  : "This may exceed your budget. Consider fewer features or a flexible timeline."}
+              </small>
+            </div>
+            <p className="disclaimer">
+              A rule-based indicative range, not a quotation. Final pricing is confirmed after a discovery call.
+            </p>
+          </>
+        )}
+
+        <div className="actions">
+          {step > 0 && <button className="ghost" onClick={() => setStep(step - 1)}>Back</button>}
+          {step < 4 && (
+            <button className="primary" disabled={!canNext} onClick={() => setStep(step + 1)}>
+              Continue
+            </button>
+          )}
+          {step === 4 && <button className="ghost" onClick={restart}>Start over</button>}
+        </div>
+      </main>
+    </div>
+  );
+}
