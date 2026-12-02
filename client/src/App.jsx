@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PROJECT_TYPES, FEATURES, BUDGETS, TIMELINES } from "./data/blueprint";
 import { calculateEstimate } from "./utils/estimate";
+import EnquiryForm from "./EnquiryForm";
 import "./App.css";
 
 const STEPS = ["Project", "Features", "Budget", "Timeline", "Summary"];
@@ -160,6 +161,18 @@ export default function App() {
             <p className="disclaimer">
               A rule-based indicative range, not a quotation. Final pricing is confirmed after a discovery call.
             </p>
+
+            <EnquiryForm
+              blueprint={{
+                projectType: type.label,
+                features: features.map((f) => f.label),
+                budget: budget.label,
+                timeline: timeline.label,
+                estimateMin: estimate.min,
+                estimateMax: estimate.max,
+                weeks: estimate.weeks,
+              }}
+            />
           </>
         )}
 
